@@ -1,0 +1,43 @@
+# IDEs and editors
+.vscode/
+*.swp
+*.swo
+*.swn
+*~
+
+# macOS
+.DS_Store
+.DS_Store?
+
+# Python
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# Build artifacts
+build/
+output/
+outputs/
+tmp/
+*.o
+*.bin
+*.map
+*.d
+
+# Data and model files
+data/
+*.data
+*.onnx
+*.pth
+
+# Temp and backup files
+*.tmp
+*.bk
+*.bak
+
+# Core dumps
+core
+core.*
+
+# Agent artifacts
+.claude-design/

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deep Learning for Computer Vision</title>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ===========================================
+       CSS CUSTOM PROPERTIES (THEME)
+       =========================================== */
+    :root {
+      --bg: #ffffff;
+      --text: #0a0a0a;
+      --text2: #666666;
+      --text3: #999999;
+      --accent: #ff3300;
+      --accent-light: rgba(255, 51, 0, 0.08);
+      --grid: rgba(0, 0, 0, 0.04);
+      --border: rgba(0, 0, 0, 0.1);
+      --font-display: 'Archivo', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration-normal: 0.6s;
+    }
+
+    /* ===========================================
+       BASE STYLES
+       =========================================== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow-x: hidden; font-family: var(--font-body); color: var(--text); }
+    html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+
+    /* ===========================================
+       VIEWPORT FITTING: MANDATORY BASE STYLES
+       =========================================== */
+    .slide {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg);
+    }
+    .slide-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-height: 100%;
+      overflow: hidden;
+      padding: clamp(1.5rem, 4vw, 4rem);
+    }
+    :root {
+      --title-size: clamp(1.5rem, 5vw, 4rem);
+      --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+      --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+      --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+      --small-size: clamp(0.65rem, 1vw, 0.875rem);
+      --slide-padding: clamp(1rem, 4vw, 4rem);
+      --content-gap: clamp(0.5rem, 2vw, 2rem);
+      --element-gap: clamp(0.25rem, 1vw, 1rem);
+    }
+    .card, .container, .content-box {
+      max-width: min(90vw, 1000px);
+      max-height: min(80vh, 700px);
+    }
+    .feature-list, .bullet-list { gap: clamp(0.4rem, 1vh, 1rem); }
+    .feature-list li, .bullet-list li { font-size: var(--body-size); line-height: 1.4; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(0.5rem, 1.5vw, 1rem); }
+    img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+    @media (max-height: 700px) {
+      :root { --slide-padding: clamp(0.75rem, 3vw, 2rem); --content-gap: clamp(0.4rem, 1.5vw, 1rem); --title-size: clamp(1.25rem, 4.5vw, 2.5rem); --h2-size: clamp(1rem, 3vw, 1.75rem); }
+    }
+    @media (max-height: 600px) {
+      :root { --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem); --content-gap: clamp(0.3rem, 1vw, 0.75rem); --title-size: clamp(1.1rem, 4vw, 2rem); --body-size: clamp(0.7rem, 1.2vw, 0.95rem); }
+      .nav-dots, .keyboard-hint, .decorative { display: none; }
+    }
+    @media (max-height: 500px) {
+      :root { --slide-padding: clamp(0.4rem, 2vw, 1rem); --title-size: clamp(1rem, 3.5vw, 1.5rem); --h2-size: clamp(0.9rem, 2.5vw, 1.25rem); --body-size: clamp(0.65rem, 1vw, 0.85rem); }
+    }
+    @media (max-width: 600px) {
+      :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* ===========================================
+       SHARED DECORATIVE ELEMENTS
+       =========================================== */
+    .grid-bg {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 60px 60px; pointer-events: none;
+    }
+    .accent-bar {
+      position: absolute; left: 0; top: 0; width: clamp(4px, 0.8vw, 8px); height: 100%; background: var(--accent);
+    }
+    .slide-number {
+      position: absolute; top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem);
+      font-family: var(--font-display); font-size: clamp(3rem, 8vw, 6rem); font-weight: 800;
+      color: var(--accent); opacity: 0.12; line-height: 1; z-index: 1;
+    }
+    .nav-dots {
+      position: fixed; right: clamp(0.75rem, 2vw, 1.5rem); top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: clamp(0.4rem, 1vh, 0.6rem); z-index: 100;
+    }
+    .nav-dot {
+      width: clamp(6px, 1vw, 10px); height: clamp(6px, 1vw, 10px); border-radius: 50%;
+      background: var(--border); cursor: pointer; transition: background 0.3s;
+    }
+    .nav-dot.active { background: var(--accent); }
+    .progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; background: var(--accent);
+      width: 0%; transition: width 0.3s; z-index: 100;
+    }
+
+    /* ===========================================
+       ANIMATIONS
+       =========================================== */
+    .reveal {
+      opacity: 0; transform: translateY(30px);
+      transition: opacity var(--duration-normal) var(--ease-out-expo), transform var(--duration-normal) var(--ease-out-expo);
+    }
+    .visible .reveal { opacity: 1; transform: translateY(0); }
+    .visible .reveal:nth-child(1) { transition-delay: 0.1s; }
+    .visible .reveal:nth-child(2) { transition-delay: 0.2s; }
+    .visible .reveal:nth-child(3) { transition-delay: 0.3s; }
+    .visible .reveal:nth-child(4) { transition-delay: 0.4s; }
+    .visible .reveal:nth-child(5) { transition-delay: 0.5s; }
+    .visible .reveal:nth-child(6) { transition-delay: 0.6s; }
+
+    /* ===========================================
+       TYPOGRAPHY
+       =========================================== */
+    h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; }
+    h1 { font-size: var(--title-size); font-weight: 800; }
+    h2 { font-size: var(--h2-size); font-weight: 700; }
+    h3 { font-size: var(--h3-size); font-weight: 700; }
+    p, li { font-size: var(--body-size); line-height: 1.5; }
+    .subtitle { font-size: clamp(0.875rem, 2vw, 1.25rem); color: var(--text2); letter-spacing: 0.02em; }
+    .tagline { font-size: clamp(0.75rem, 1.5vw, 1rem); color: var(--text3); text-transform: uppercase; letter-spacing: 0.15em; }
+
+    /* ===========================================
+       TABLES
+       =========================================== */
+    table { width: 100%; border-collapse: collapse; font-size: var(--small-size); margin-top: var(--element-gap); }
+    th, td { padding: clamp(0.4rem, 1vw, 0.75rem); text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--font-display); font-weight: 700; color: var(--text); border-bottom: 2px solid var(--accent); }
+    tr:hover td { background: var(--accent-light); }
+
+    /* ===========================================
+       CODE BLOCKS
+       =========================================== */
+    pre.code {
+      background: #0a0a0a; color: #e8e8e8; padding: clamp(0.75rem, 2vw, 1.5rem);
+      border-radius: 4px; font-family: 'Courier New', monospace; font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+      overflow-x: auto; line-height: 1.5; margin-top: var(--element-gap);
+    }
+    .code .comment { color: #6a9955; }
+    .code .keyword { color: #569cd6; }
+    .code .type { color: #4ec9b0; }
+    .code .func { color: #dcdcaa; }
+    .code .num { color: #b5cea8; }
+    .code .str { color: #ce9178; }
+
+    /* ===========================================
+       LAYOUT UTILITIES
+       =========================================== */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--content-gap); }
+    .flex-col { display: flex; flex-direction: column; gap: var(--element-gap); }
+    .center { text-align: center; align-items: center; }
+    .accent-text { color: var(--accent); }
+
+    /* ===========================================
+       SLIDE 1: TITLE
+       =========================================== */
+    .title-slide { justify-content: center; align-items: flex-start; }
+    .title-slide .content { margin-left: clamp(1.5rem, 4vw, 4rem); max-width: min(80vw, 900px); }
+    .title-slide h1 { max-width: 14ch; margin-bottom: var(--element-gap); }
+    .title-slide .subtitle { margin-bottom: var(--content-gap); }
+    .title-slide .tagline { margin-bottom: clamp(0.5rem, 1.5vw, 1rem); }
+
+    /* ===========================================
+       SLIDE 2: KEY FIGURES
+       =========================================== */
+    .figures-table td:first-child { font-family: var(--font-display); font-weight: 700; color: var(--text2); width: 12ch; }
+    .figures-table img { max-height: min(15vh, 120px); border-radius: 4px; }
+
+    /* ===========================================
+       SLIDE 3: BLACK-BOX VIEW
+       =========================================== */
+    .diagram-box { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 3vw, 2rem); margin: var(--content-gap) 0; }
+    .box { padding: clamp(0.75rem, 2vw, 1.25rem) clamp(1rem, 3vw, 2rem); border: 2px solid var(--text); font-family: var(--font-display); font-weight: 700; font-size: var(--h3-size); }
+    .arrow { font-size: var(--h2-size); color: var(--accent); }
+
+    /* ===========================================
+       SLIDE 7: TRAINING WORKFLOW
+       =========================================== */
+    .flow-vertical { display: flex; flex-direction: column; align-items: center; gap: clamp(0.3rem, 1vh, 0.5rem); margin: var(--content-gap) 0; }
+    .flow-step { display: flex; align-items: center; gap: clamp(0.5rem, 1.5vw, 1rem); width: 100%; max-width: min(80vw, 600px); }
+    .flow-box-v { flex: 1; padding: clamp(0.5rem, 1.5vw, 1rem); border: 1.5px solid var(--border); font-size: var(--small-size); text-align: center; }
+    .flow-box-v.accent { border-color: var(--accent); background: var(--accent-light); font-family: var(--font-display); font-weight: 700; }
+    .flow-arrow-v { color: var(--accent); font-size: var(--h3-size); text-align: center; }
+    .flow-side { font-size: var(--small-size); color: var(--text3); white-space: nowrap; min-width: clamp(60px, 10vw, 100px); text-align: right; }
+    .flow-side.left { text-align: left; }
+
+    /* ===========================================
+       SLIDE 8: INFERENCE PIPELINE
+       =========================================== */
+    .pipeline { display: flex; align-items: center; justify-content: center; gap: clamp(0.5rem, 1vw, 1rem); margin: var(--content-gap) 0; }
+    .pipe-box { background: var(--accent-light); padding: clamp(0.5rem, 1.5vw, 1rem) clamp(0.75rem, 2vw, 1.5rem); font-family: var(--font-display); font-weight: 700; font-size: var(--small-size); border-left: 3px solid var(--accent); }
+    .pipe-arrow { color: var(--accent); font-size: var(--h3-size); }
+
+    /* ===========================================
+       SLIDE 9: EXAMPLES GRID
+       =========================================== */
+    .example-card { border: 1.5px solid var(--border); padding: clamp(0.75rem, 2vw, 1.25rem); }
+    .example-card h3 { margin-bottom: 0.25em; color: var(--accent); }
+    .example-card p { font-size: var(--small-size); color: var(--text2); }
+
+    /* ===========================================
+       SLIDE 14: RUNTIME FRAMEWORKS
+       =========================================== */
+    .framework-table { font-size: clamp(0.6rem, 1.1vw, 0.8rem); }
+    .framework-table th { white-space: nowrap; }
+
+    /* ===========================================
+       SLIDE 15: CLOSING
+       =========================================== */
+    .closing-slide { justify-content: center; align-items: center; text-align: center; }
+    .closing-slide h1 { margin-bottom: var(--content-gap); }
+    .closing-slide .subtitle { margin-bottom: var(--element-gap); }
+
+    /* ===========================================
+       SCROLLBAR HIDE
+       =========================================== */
+    body::-webkit-scrollbar { display: none; }
+    body { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Progress bar -->
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- Navigation dots -->
+  <nav class="nav-dots" id="navDots"></nav>
+
+  <!-- ===========================================
+       SLIDE 1: TITLE
+       =========================================== -->
+  <section class="slide title-slide visible">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">01</div>
+    <div class="slide-content content">
+      <p class="tagline reveal">Knowledge Sharing</p>
+      <h1 class="reveal">Deep Learning<br>for Computer Vision</h1>
+      <p class="subtitle reveal">A concise guide for embedded developers</p>
+      <p class="reveal" style="color:var(--text3);font-size:var(--small-size);margin-top:var(--content-gap)">From black-box intuition to edge deployment</p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 2: KEY FIGURES
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">02</div>
+    <div class="slide-content">
+      <h2 class="reveal">Key Figures in Machine Learning</h2>
+      <table class="figures-table reveal">
+        <tr>
+          <th></th>
+          <th>Andrew Ng</th>
+          <th>Yann LeCun</th>
+        </tr>
+        <tr>
+          <td></td>
+          <td><a href="https://en.wikipedia.org/wiki/Andrew_Ng" target="_blank"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Andrew_Ng_at_TechCrunch_Disrupt_SF_2017.jpg/120px-Andrew_Ng_at_TechCrunch_Disrupt_SF_2017.jpg" alt="Andrew Ng"></a></td>
+          <td><a href="https://en.wikipedia.org/wiki/Yann_LeCun" target="_blank"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Laura_Chaubard_%26_Yann_Le_Cun_-_2024_%2853814052697%29_%28cropped%29.jpg/120px-Laura_Chaubard_%26_Yann_Le_Cun_-_2024_%2853814052697%29_%28cropped%29.jpg" alt="Yann LeCun"></a></td>
+        </tr>
+        <tr>
+          <td>Role</td>
+          <td>Educator, entrepreneur</td>
+          <td>Researcher, pioneer</td>
+        </tr>
+        <tr>
+          <td>Affiliation</td>
+          <td>Stanford, deeplearning.ai, Landing AI</td>
+          <td>Meta (FAIR), NYU</td>
+        </tr>
+        <tr>
+          <td>Contribution</td>
+          <td>Popularized ML education; co-founded Google Brain</td>
+          <td>Father of CNNs; pioneered backprop for CNNs</td>
+        </tr>
+        <tr>
+          <td>Landmark</td>
+          <td>CS229, Coursera Deep Learning</td>
+          <td>LeNet-5, I-JEPA, self-supervised learning</td>
+        </tr>
+        <tr>
+          <td>Awards</td>
+          <td>—</td>
+          <td>2018 ACM Turing Award</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 3: BLACK-BOX VIEW
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">03</div>
+    <div class="slide-content">
+      <h2 class="reveal">Black-Box View</h2>
+      <p class="subtitle reveal">A model is a function that maps inputs to outputs</p>
+      <div class="diagram-box reveal">
+        <div class="box">Input</div>
+        <div class="arrow">&rarr;</div>
+        <div class="box" style="border-color:var(--accent)">Model</div>
+        <div class="arrow">&rarr;</div>
+        <div class="box">Output</div>
+      </div>
+      <ul class="bullet-list reveal" style="margin-top:var(--content-gap)">
+        <li>A model has <strong>architecture</strong> (the function structure) and <strong>parameters</strong> (learned weights)</li>
+        <li><strong>Training</strong> = finding the best parameter values automatically</li>
+        <li>We judge models by <strong>metrics</strong>: accuracy, speed, size</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 4: MODEL X CODE EXAMPLE
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">04</div>
+    <div class="slide-content">
+      <h2 class="reveal">Model X: A Simplified Analogy</h2>
+      <p class="subtitle reveal">Think of a model as C code with learnable constants</p>
+      <pre class="code reveal"><span class="comment">// Model X</span>
+<span class="type">int</span> <span class="keyword">w</span>[] = {<span class="num">-1</span>, <span class="num">5</span>, <span class="num">7</span>, <span class="num">9</span>};
+<span class="type">float</span> <span class="func">process</span>(<span class="type">int</span> <span class="keyword">x</span>, <span class="type">float</span> <span class="keyword">y</span>) {
+  <span class="keyword">if</span> (<span class="num">0</span> &lt; <span class="keyword">w</span>[<span class="num">0</span>]) {
+    <span class="keyword">return</span> ((<span class="keyword">x</span> * <span class="keyword">w</span>[<span class="num">1</span>] + <span class="keyword">y</span> * <span class="keyword">w</span>[<span class="num">2</span>]) / <span class="keyword">w</span>[<span class="num">3</span>]);
+  } <span class="keyword">else</span> {
+    <span class="keyword">return</span> ((<span class="keyword">x</span> * <span class="keyword">w</span>[<span class="num">1</span>] - <span class="keyword">y</span> * <span class="keyword">w</span>[<span class="num">2</span>]) / <span class="keyword">w</span>[<span class="num">3</span>]);
+  }
+}</pre>
+      <ul class="bullet-list reveal" style="margin-top:var(--content-gap)">
+        <li><code>x</code> &amp; <code>y</code> are <strong>inputs</strong></li>
+        <li><code>process()</code> defines the <strong>architecture</strong></li>
+        <li><code>w[]</code> holds the <strong>parameters</strong> (weights &amp; biases)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 5: CLASSIFICATION METRICS
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">05</div>
+    <div class="slide-content">
+      <h2 class="reveal">Classification Metrics</h2>
+      <p class="subtitle reveal">How do we know a model is good enough?</p>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="flex-col">
+          <h3>Binary</h3>
+          <ul class="bullet-list">
+            <li><strong>Precision</strong>: Of predicted positives, how many are correct?</li>
+            <li><strong>Recall</strong>: Of actual positives, how many did we find?</li>
+            <li><strong>F1 Score</strong>: Harmonic mean of precision &amp; recall</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Multi-Class</h3>
+          <ul class="bullet-list">
+            <li><strong>Top-1 Accuracy</strong>: Correct class is #1 prediction</li>
+            <li><strong>Top-5 Accuracy</strong>: Correct class is in top 5</li>
+            <li>Averaged per-class metrics</li>
+          </ul>
+        </div>
+      </div>
+      <table class="reveal" style="margin-top:var(--content-gap)">
+        <tr><th>Metric</th><th>ResNet-50</th><th>MobileNetV3-L</th></tr>
+        <tr><td>Top-1 Acc</td><td>~80.4%</td><td>74&ndash;75.2%</td></tr>
+        <tr><td>Parameters</td><td>25.6 M</td><td>5.4 M</td></tr>
+        <tr><td>FLOPs</td><td>4.1 B</td><td>0.22 B</td></tr>
+        <tr><td>Size</td><td>~98 MB</td><td>~20&ndash;22 MB</td></tr>
+      </table>
+      <p class="reveal" style="margin-top:var(--content-gap);color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:var(--small-size)">
+        Trade-off: ResNet-50 is more accurate but MobileNetV3 uses 18&times; fewer FLOPs and is 5&times; smaller.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 6: DETECTION & INFERENCE
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">06</div>
+    <div class="slide-content">
+      <h2 class="reveal">Detection &amp; Edge Metrics</h2>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="flex-col">
+          <h3>Object Detection</h3>
+          <ul class="bullet-list">
+            <li><strong>mAP</strong> (mean Average Precision): primary detection metric</li>
+            <li><strong>IoU</strong> (Intersection over Union): box overlap quality</li>
+            <li>Balances precision, recall, and localization</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Embedded Concerns</h3>
+          <ul class="bullet-list">
+            <li><strong>Inference Time</strong>: latency per prediction (critical on edge)</li>
+            <li><strong>Model Size</strong>: parameter count affects memory &amp; storage</li>
+            <li><strong>Power</strong>: FLOPs correlate with energy consumption</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 7: TRAINING WORKFLOW
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">07</div>
+    <div class="slide-content">
+      <h2 class="reveal">Training Workflow</h2>
+      <p class="subtitle reveal">Iterate until metrics meet the target</p>
+      <div class="flow-vertical reveal">
+        <div class="flow-step">
+          <span class="flow-side">Start</span>
+          <div class="flow-box-v">Define Architecture</div>
+          <span class="flow-side left">&amp;</span>
+        </div>
+        <div class="flow-arrow-v">&darr;</div>
+        <div class="flow-step">
+          <span class="flow-side"></span>
+          <div class="flow-box-v">Collect Data</div>
+          <span class="flow-side left"></span>
+        </div>
+        <div class="flow-arrow-v">&darr;</div>
+        <div class="flow-step">
+          <span class="flow-side"></span>
+          <div class="flow-box-v">Train</div>
+          <span class="flow-side left"></span>
+        </div>
+        <div class="flow-arrow-v">&darr;</div>
+        <div class="flow-step">
+          <span class="flow-side"></span>
+          <div class="flow-box-v">Evaluate</div>
+          <span class="flow-side left"></span>
+        </div>
+        <div class="flow-arrow-v">&darr;</div>
+        <div class="flow-step">
+          <span class="flow-side" style="color:var(--accent);font-family:var(--font-display);font-weight:700">Pass?</span>
+          <div class="flow-box-v accent">Metrics OK?</div>
+          <span class="flow-side left" style="display:flex;align-items:center;gap:0.25rem"><span style="font-size:var(--h3-size);color:var(--accent)">&#x21B1;</span> No &rarr; Adjust &amp; retrain</span>
+        </div>
+        <div class="flow-arrow-v">&darr;</div>
+        <div class="flow-step">
+          <span class="flow-side" style="color:var(--accent);font-family:var(--font-display);font-weight:700">Yes</span>
+          <div class="flow-box-v" style="border-color:var(--accent)">Deploy</div>
+          <span class="flow-side left"></span>
+        </div>
+      </div>
+      <ul class="bullet-list reveal" style="margin-top:var(--content-gap)">
+        <li><strong>Mini-batch training</strong>: update parameters after every 32&ndash;512 samples</li>
+        <li><strong>Transfer Learning</strong>: fine-tune a pretrained model on your data (best for embedded)</li>
+        <li>Hyper-parameters: Learning Rate, Batch Size, Epochs, Optimizer, Train/Val/Test split</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 8: INFERENCE PIPELINE
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">08</div>
+    <div class="slide-content">
+      <h2 class="reveal">Inference Pipeline</h2>
+      <p class="subtitle reveal">What actually runs on the embedded device</p>
+      <div class="pipeline reveal">
+        <div class="pipe-box">Preprocess</div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-box">Model<br>Inference</div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-box">Postprocess</div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-box">Output</div>
+      </div>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="flex-col">
+          <h3>Preprocess</h3>
+          <ul class="bullet-list">
+            <li>Resize, normalize (mean/std)</li>
+            <li>Color conversion (RGB&harr;BGR)</li>
+            <li>Format: HWC &rarr; NCHW</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Postprocess</h3>
+          <ul class="bullet-list">
+            <li>Argmax for classification</li>
+            <li>NMS for object detection</li>
+            <li>Thresholding for segmentation</li>
+          </ul>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--content-gap);color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:var(--small-size)">
+        On embedded devices, preprocessing and postprocessing are often the bottleneck, not the model itself.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 9: EXAMPLES — CLASSIFICATION
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">09</div>
+    <div class="slide-content">
+      <h2 class="reveal">Examples: Classification</h2>
+      <div class="grid reveal" style="margin-top:var(--content-gap)">
+        <div class="example-card">
+          <h3>LeNet-5</h3>
+          <p>The grandparent of CNNs (1989/1998). 7 layers, 60K parameters. Handwritten digit recognition.</p>
+        </div>
+        <div class="example-card">
+          <h3>AlexNet</h3>
+          <p>8 layers, 60M parameters. Won ImageNet 2012 by a landslide. ReLU + Dropout popularized.</p>
+        </div>
+        <div class="example-card">
+          <h3>MobileNetV3</h3>
+          <p>5.4M parameters, 0.22B FLOPs. Designed for mobile/edge. Inverted residuals + squeeze-and-excite.</p>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--element-gap);font-size:var(--small-size)">
+        <a href="examples/classification/README.md" style="color:var(--accent);font-weight:700">Full example: architecture tables, datasets &amp; workflow &rarr;</a>
+      </p>
+      <p class="reveal" style="margin-top:var(--content-gap);font-size:var(--small-size);color:var(--text3)">
+        Evolution: from proof-of-concept (LeNet) to production-ready edge models (MobileNet).
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 10: EXAMPLES — DETECTION
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">10</div>
+    <div class="slide-content">
+      <h2 class="reveal">Examples: Object Detection</h2>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="example-card">
+          <h3>YOLO</h3>
+          <p class="flex-col">
+            <span><strong>You Only Look Once</strong></span>
+            <span>Single forward pass predicts boxes + classes simultaneously.</span>
+            <span>Fast but historically less precise than two-stage detectors.</span>
+            <span>YOLOv8/YOLO11: state-of-the-art speed/accuracy trade-off.</span>
+          </p>
+        </div>
+        <div class="example-card">
+          <h3>Faster R-CNN</h3>
+          <p class="flex-col">
+            <span><strong>Two-Stage Detector</strong> (ResNet-50-FPN)</span>
+            <span>Region Proposal Network generates candidate boxes.</span>
+            <span>Then classifies &amp; refines them.</span>
+            <span>More accurate than YOLO but slower — preferred when precision matters.</span>
+          </p>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--element-gap);font-size:var(--small-size)">
+        <a href="examples/object-detection/README.md" style="color:var(--accent);font-weight:700">Full example: feature extraction &amp; fine-tuning workflow &rarr;</a>
+      </p>
+      <p class="reveal" style="margin-top:var(--content-gap);font-size:var(--small-size);color:var(--text3)">
+        One-stage detectors (YOLO) are preferred on edge for speed. Two-stage (Faster R-CNN) trades speed for accuracy.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 11: GREY-BOX — ARCHITECTURE
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">11</div>
+    <div class="slide-content">
+      <h2 class="reveal">Grey-Box: Architecture</h2>
+      <p class="subtitle reveal">Peeking inside the model</p>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="flex-col">
+          <h3>Structure</h3>
+          <ul class="bullet-list">
+            <li>Input dimensions (height &times; width &times; channels)</li>
+            <li>Number of heads &amp; output dimensions per head</li>
+            <li>Number and types of layers</li>
+            <li>Nodes per layer, activation functions</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Parameters</h3>
+          <ul class="bullet-list">
+            <li><strong>Weights</strong> &mdash; learned via training</li>
+            <li><strong>Biases</strong> &mdash; per-node offset term</li>
+            <li>Total parameter count = model size</li>
+            <li>Fewer parameters = faster, smaller model</li>
+          </ul>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--content-gap);font-family:var(--font-display);font-weight:700;color:var(--accent)">
+        Where do the miracles come from? Non-linear activations and the Convolutional Layer.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 12: GREY-BOX — CORE CONCEPTS
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">12</div>
+    <div class="slide-content">
+      <h2 class="reveal">Grey-Box: Core Concepts</h2>
+      <div class="grid reveal" style="margin-top:var(--content-gap)">
+        <div class="example-card">
+          <h3>Activation Functions</h3>
+          <p>Introduce non-linearity. Without them, deep networks collapse to a single linear transform. ReLU: <code>max(0,x)</code> &mdash; fast default. Sigmoid: maps to [0,1] for probabilities.</p>
+        </div>
+        <div class="example-card">
+          <h3>Convolutional Layer</h3>
+          <p>A sliding filter (kernel) that learns local patterns: edges, textures, shapes. Shares weights spatially, drastically reducing parameters vs. fully-connected layers.</p>
+        </div>
+        <div class="example-card">
+          <h3>Loss Function</h3>
+          <p>Quantifies prediction error. Classification: Cross-Entropy. Detection: box regression + classification loss combined. The compass that guides training.</p>
+        </div>
+        <div class="example-card">
+          <h3>Backpropagation</h3>
+          <p>Computes gradients of loss w.r.t. each parameter. The optimizer uses these to update weights. This is the core learning mechanism of neural networks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 13: EDGE DEPLOYMENT — QUANTIZATION
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">13</div>
+    <div class="slide-content">
+      <h2 class="reveal">Edge Deployment: Quantization</h2>
+      <p class="subtitle reveal">Shrink models without breaking them</p>
+      <div class="two-col reveal" style="margin-top:var(--content-gap)">
+        <div class="flex-col">
+          <h3>Numerical Precision</h3>
+          <ul class="bullet-list">
+            <li><strong>FP32 &rarr; FP16</strong>: ~2&times; smaller, minor accuracy loss</li>
+            <li><strong>FP32 &rarr; INT8</strong>: ~4&times; smaller, needs calibration</li>
+            <li>Post-Training Quantization (PTQ): fastest</li>
+            <li>Quantization-Aware Training (QAT): most accurate</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Model Optimization</h3>
+          <ul class="bullet-list">
+            <li><strong>Pruning</strong>: remove insignificant weights</li>
+            <li><strong>Knowledge Distillation</strong>: small "student" learns from large "teacher"</li>
+            <li>Both reduce size and speed up inference</li>
+          </ul>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--content-gap);color:var(--text3);font-size:var(--small-size)">
+        Most edge SoCs have dedicated INT8 hardware (NPU, DSP). Quantization is usually the biggest win.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 14: RUNTIME FRAMEWORKS
+       =========================================== -->
+  <section class="slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">14</div>
+    <div class="slide-content">
+      <h2 class="reveal">Runtime Frameworks</h2>
+      <p class="subtitle reveal">Choose the engine that matches your hardware</p>
+      <table class="framework-table reveal">
+        <tr><th>Framework</th><th>Target</th><th>Key Feature</th></tr>
+        <tr><td><strong>TensorRT</strong></td><td>NVIDIA GPU</td><td>Graph optimization, INT8, best GPU perf</td></tr>
+        <tr><td><strong>TFLite Micro</strong></td><td>MCU / Cortex-M</td><td>Bare-metal, no OS dependency</td></tr>
+        <tr><td><strong>ONNX Runtime</strong></td><td>CPU / GPU / NPU</td><td>Cross-platform, broad hardware support</td></tr>
+        <tr><td><strong>NCNN</strong></td><td>ARM CPU / Vulkan</td><td>Lightweight, mobile-first</td></tr>
+        <tr><td><strong>OpenVINO</strong></td><td>Intel CPU/GPU/VPU</td><td>Optimized for Intel hardware</td></tr>
+      </table>
+      <ul class="bullet-list reveal" style="margin-top:var(--content-gap)">
+        <li><strong>Hardware Accelerators</strong>: NPU (neural processor), GPU (parallel compute), DSP (signal processing)</li>
+        <li><strong>ONNX</strong> is the universal interchange format &mdash; export from PyTorch/TF, import anywhere</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       SLIDE 15: ECOSYSTEM & CLOSING
+       =========================================== -->
+  <section class="slide closing-slide">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <div class="slide-number reveal">15</div>
+    <div class="slide-content">
+      <h1 class="reveal">Open-Source Ecosystem</h1>
+      <div class="two-col reveal" style="margin-top:var(--content-gap);text-align:left">
+        <div class="flex-col">
+          <h3>Frameworks</h3>
+          <ul class="bullet-list">
+            <li><strong>PyTorch</strong> &mdash; research-friendly, dynamic graphs</li>
+            <li><strong>TensorFlow</strong> &mdash; production ecosystem, TFLite for mobile</li>
+          </ul>
+        </div>
+        <div class="flex-col">
+          <h3>Resources</h3>
+          <ul class="bullet-list">
+            <li><strong>HuggingFace</strong> &mdash; models, datasets, demos</li>
+            <li><strong>Kaggle</strong> &mdash; competitions, notebooks, datasets</li>
+            <li><strong>Netron</strong> &mdash; visualize model graphs</li>
+          </ul>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:var(--content-gap);color:var(--text3);font-size:var(--small-size)">
+        Deep Learning for Computer Vision &mdash; A guide for embedded developers<br>
+        Questions? Start with PyTorch tutorials and the ONNX Model Zoo.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===========================================
+       JAVASCRIPT: SLIDE CONTROLLER
+       =========================================== -->
+  <script>
+    class SlidePresentation {
+      constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.currentSlide = 0;
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupProgressBar();
+        this.setupNavDots();
+        this.setupMouseWheel();
+      }
+
+      setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              this.updateNavDots();
+              this.updateProgressBar();
+            }
+          });
+        }, { threshold: 0.5 });
+        this.slides.forEach(slide => observer.observe(slide));
+      }
+
+      setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+            e.preventDefault();
+            this.nextSlide();
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            e.preventDefault();
+            this.prevSlide();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            this.goToSlide(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            this.goToSlide(this.slides.length - 1);
+          }
+        });
+      }
+
+      setupTouchNav() {
+        let startY = 0;
+        document.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; });
+        document.addEventListener('touchend', (e) => {
+          const endY = e.changedTouches[0].clientY;
+          const diff = startY - endY;
+          if (Math.abs(diff) > 50) {
+            diff > 0 ? this.nextSlide() : this.prevSlide();
+          }
+        });
+      }
+
+      setupMouseWheel() {
+        let wheelTimeout = null;
+        document.addEventListener('wheel', (e) => {
+          if (wheelTimeout) return;
+          wheelTimeout = setTimeout(() => { wheelTimeout = null; }, 600);
+          if (e.deltaY > 0) this.nextSlide();
+          else this.prevSlide();
+        });
+      }
+
+      nextSlide() {
+        if (this.currentSlide < this.slides.length - 1) {
+          this.goToSlide(this.currentSlide + 1);
+        }
+      }
+
+      prevSlide() {
+        if (this.currentSlide > 0) {
+          this.goToSlide(this.currentSlide - 1);
+        }
+      }
+
+      goToSlide(index) {
+        this.currentSlide = index;
+        this.slides[index].scrollIntoView({ behavior: 'smooth' });
+      }
+
+      setupProgressBar() {
+        this.progressBar = document.getElementById('progressBar');
+      }
+
+      updateProgressBar() {
+        const progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+        this.progressBar.style.width = progress + '%';
+      }
+
+      setupNavDots() {
+        const container = document.getElementById('navDots');
+        container.innerHTML = '';
+        this.slides.forEach((_, i) => {
+          const dot = document.createElement('div');
+          dot.className = 'nav-dot';
+          dot.addEventListener('click', () => this.goToSlide(i));
+          container.appendChild(dot);
+        });
+        this.navDots = container.querySelectorAll('.nav-dot');
+        this.updateNavDots();
+      }
+
+      updateNavDots() {
+        this.navDots.forEach((dot, i) => {
+          dot.classList.toggle('active', i === this.currentSlide);
+        });
+      }
+    }
+
+    new SlidePresentation();
+  </script>
+
+</body>
+</html>
